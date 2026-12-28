@@ -66,6 +66,8 @@ class Component extends DCLogic {
 </script>
 
 <script>
+// ?beta=1 opens the new sale page that lives on this site, keeping any other tags in the link
+{ const q = new URLSearchParams(location.search); if (q.get("beta")==="1") { q.delete("beta"); location.replace("/beta/" + (q.toString() ? "?" + q : "") + location.hash); } }
 const dur=1000+Math.random()*2000;
 document.documentElement.style.setProperty('--exit-delay',Math.max(0,dur-600)+'ms');
 document.querySelector('.intro-exit')?.style.setProperty('--exit-delay',Math.max(0,dur-600)+'ms');
