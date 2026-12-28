@@ -2821,6 +2821,7 @@ const bagBtn = (i, big) => i.status==="sold" ? "" : bag[i.id]
 // ===== owner notes + changelog (only owners/editors see these) =====
 // Add a new entry at the TOP of CHANGELOG with every publish. "v" must be unique and newer each time.
 const CHANGELOG = [
+  {v:"2026-12-28.28", sv:"2.1.0", at:"2026-12-28T16:30:00Z", date:"Dec 28, 2026", types:["sync"], title:"Google Ads conversions on offers and PayPal", items:["On biajpg.behold.digital, Google Ads now counts a conversion when a shopper sends an offer from the bag by WhatsApp or email, sends the offer form, or taps Pay with PayPal, with the offer or item price as the value. Page visits no longer count as conversions."]},
   {v:"2026-12-28.27", sv:"2.0.0", at:"2026-12-28T15:45:00Z", date:"Dec 28, 2026", types:["design"], title:"New design goes live", items:["Everything from the preview copy is now on the public page: the new hero and header logo, Moe's bubble, item views and grouping, faster card photos with a loading animation, crossed-out earlier and retail prices, goes-well-with suggestions, animated how-to steps, more payment options, source tracking and the new items."]},
   {v:"2026-12-28.26", sv:"1.99.13", at:"2026-12-28T12:25:00Z", date:"Dec 28, 2026", types:["sync","sold"], title:"Facebook sync, first since Dec 22", items:["Prices, status and clicks for all of Bianca's Facebook listings refreshed in the Sales & sync panel.","Marked sold to match Facebook: white shag bath mats, Grogu plush, throw blankets. Levi's overalls are now Pending.","The full-length mirror was counted twice in sales; it now counts once.","The stools and glass consoles no longer show a Was price taken from the price of the pair.","Page prices were not changed. Differences from Facebook are listed under Out of sync and Page-only discounts."]},
   {v:"2026-12-28.25", sv:"1.99.12", at:"2026-12-28T08:51:00Z", date:"Dec 28, 2026", types:["price"], title:"50% off shipping through Dec 28", items:["The shipping note now shows the offer from the Facebook listings: buy before Dec 29 and get 50% off shipping. It disappears by itself at midnight Eastern when Dec 29 starts."]},
@@ -3701,6 +3702,23 @@ bd.addEventListener("click", e=>{
 
 
 
+
+
+// Google Ads conversions: an offer sent from the bag (WhatsApp or email), a message sent from the offer form, or a Pay with PayPal click.
+// Runs only where the Google tag is loaded (the biajpg.behold.digital site); does nothing on claude.ai.
+const CONV = "AW-18635423907/EBYZCLz4kM4dEKOBiLZF";
+document.addEventListener("click", e=>{
+  if (typeof window.gtag !== "function") return;
+  const a = e.target.closest("#o-wa,#o-mail,[data-sent],a[href*='paypal.com/ncp/payment/']"); if (!a) return;
+  let value = 0, kind = "offer";
+  try {
+    if (a.id==="o-wa" || a.id==="o-mail") { const c = calc(); value = +offer || c.best; kind = a.id==="o-wa" ? "offer_whatsapp" : "offer_email"; }
+    else if (a.hasAttribute("data-sent")) { value = +(S.d && S.d.amount) || 0; kind = "form_" + (S.type||"message"); }
+    else { const pid = (a.href.split("/ncp/payment/")[1]||"").split(/[/?#]/)[0]; const id = Object.keys(PAYPAL).find(k=>PAYPAL[k]===pid); value = id && byId[id] ? byId[id].price : 0; kind = "paypal"; }
+  } catch {}
+  gtag("event", "conversion", {send_to: CONV, value, currency: "USD", transport_type: "beacon"});
+  gtag("event", "generate_lead", {method: kind, value, currency: "USD", transport_type: "beacon"});
+}, true);
 
 // ===================== Marketplace activity, interest, sign-up flow, owner sales panel =====================
 const fbList = id => SYNC.fb[id] || [];
