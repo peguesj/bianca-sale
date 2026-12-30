@@ -22,11 +22,12 @@ const swap = (a, b) => { const n = js.split(a).length - 1; if (n !== 1) throw Er
 const read = () => { const m = js.match(/const ITEMS = (\[[\s\S]*?\n\]);\s*const CATS/); if (!m) throw Error("ITEMS not found"); return (0, eval)(m[1]); };
 // The text of an item from its id up to and including its status
 const seg = id => { const m = js.match(new RegExp(`id:"${id}", cat:[\\s\\S]{0,600}?status:"\\w+"`)); if (!m) throw Error("no item " + id); return m[0]; };
-const dropPay = id => { const m = js.match(/const PAYPAL = (\{.*?\});/), p = (0, eval)(`(${m[1]})`); if (!p[id]) return;
-  swap(m[0], `/* off, set the amount in PayPal before adding back: ${id} ${p[id]} */\n` + `const PAYPAL = ${JSON.stringify(Object.fromEntries(Object.entries(p).filter(([k]) => k !== id)))};`); };
+const dropPay = (id, repriced) => { const m = js.match(/const PAYPAL = (\{.*?\});/), p = (0, eval)(`(${m[1]})`); if (!p[id]) return;
+  const e = `"${id}":"${p[id]}"`; swap(m[1].includes(e + ",") ? e + "," : "," + e, "");
+  if (repriced) swap("const PAYPAL = {", `/* off, set the amount in PayPal before adding back: ${id} ${p[id]} */\nconst PAYPAL = {`); };
 for (const [id, price] of Object.entries(ch.price || {})) {
   const o = seg(id), old = +o.match(/price:(\d+(?:\.\d+)?)/)[1]; if (old === price) continue;
-  swap(o, o.replace(/price:\d+(?:\.\d+)?/, `price:${price}` + (/\bwas:/.test(o) || price > old ? "" : `, was:${old}`))); dropPay(id);
+  swap(o, o.replace(/price:\d+(?:\.\d+)?/, `price:${price}` + (/\bwas:/.test(o) || price > old ? "" : `, was:${old}`))); dropPay(id, true);
 }
 for (const [ids, extra] of [[ch.sold || [], ""], [ch.gone || [], ", countInSales:false"]])
   for (const id of ids) { const o = seg(id); swap(o, o.replace(/status:"\w+"/, 'status:"sold"' + extra)); dropPay(id); }
